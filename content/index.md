@@ -1,17 +1,16 @@
 ---
-title: AI +1
-description: 持续学习 AI、设计与创业实践。
+title: FD+ Design Team
+description: DIDI Finance Design Team 的研究、工具与前沿资讯入口。
 ---
 
-# AI +1
+# FD+ Design Team
 
-这里记录值得长期保存的 AI、设计和创业知识。
+这里是 DIDI Finance Design Team 对内对外分享研究、工具与前沿资讯的 minisite。
 
-内容会从 Obsidian 定期同步到 GitHub，并自动发布为网站。
+当前首页框架围绕三个内容节奏展开：季度推荐、工具呈现、AI / 视频 / 设计资讯 Feed。
 
-## 关注方向
+## 当前工具
 
-- AI 产品与行业进展
-- 设计方法与优秀案例
-- 创业经验与商业洞察
-- 个人实践与阶段复盘
+- 影创：AI 自动生图工具
+- 妙创：AI 自动生视频工具
+- 元创：UX for Products
