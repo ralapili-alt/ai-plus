@@ -4,7 +4,7 @@ import path from "node:path";
 const root = process.cwd();
 const contentDir = path.join(root, "content");
 const publicDir = path.join(root, "public");
-const assetVersion = "20260727-product-art-v1";
+const assetVersion = "20260728-feed-calibration-v1";
 
 const esc = (value = "") =>
   String(value)
@@ -142,27 +142,27 @@ function fdHomePage({ title, description }) {
       {
         type: "飞翔7号",
         title: "正在读取飞翔7号最新日报",
-        summary: "页面会在打开时抓取飞翔7号日报存档里的最新内容。",
+        summary: "页面会从飞翔7号首页发现并汇总最近多期日报。",
         time: "",
-        href: "https://yehloolau-afk.github.io/ai-news-station/daily/",
+        href: "https://yehloolau-afk.github.io/ai-news-station/",
       },
     ],
     video: [
       {
         type: "飞翔7号",
         title: "正在筛选视频相关内容",
-        summary: "视频 Tab 会从飞翔7号最新日报中筛选视频、影像和多模态相关条目。",
+        summary: "视频 Tab 会从最近多期日报中筛选视频、影像和多模态相关条目。",
         time: "",
-        href: "https://yehloolau-afk.github.io/ai-news-station/daily/",
+        href: "https://yehloolau-afk.github.io/ai-news-station/",
       },
     ],
     design: [
       {
         type: "飞翔7号",
         title: "正在筛选设计相关内容",
-        summary: "设计 Tab 会从飞翔7号最新日报中筛选产品、体验、设计和视觉相关条目。",
+        summary: "设计 Tab 会从最近多期日报中筛选产品、体验、设计和视觉相关条目。",
         time: "",
-        href: "https://yehloolau-afk.github.io/ai-news-station/daily/",
+        href: "https://yehloolau-afk.github.io/ai-news-station/",
       },
     ],
   };
@@ -237,15 +237,15 @@ function fdHomePage({ title, description }) {
   ];
 
   const feedSources = {
-    ai: "https://yehloolau-afk.github.io/ai-news-station/daily/",
-    video: "https://yehloolau-afk.github.io/ai-news-station/daily/",
-    design: "https://yehloolau-afk.github.io/ai-news-station/daily/",
+    ai: "https://yehloolau-afk.github.io/ai-news-station/",
+    video: "https://yehloolau-afk.github.io/ai-news-station/",
+    design: "https://yehloolau-afk.github.io/ai-news-station/",
   };
 
   const feedSourceLinks = {
-    ai: "https://yehloolau-afk.github.io/ai-news-station/daily/",
-    video: "https://yehloolau-afk.github.io/ai-news-station/daily/",
-    design: "https://yehloolau-afk.github.io/ai-news-station/daily/",
+    ai: "https://yehloolau-afk.github.io/ai-news-station/",
+    video: "https://yehloolau-afk.github.io/ai-news-station/",
+    design: "https://yehloolau-afk.github.io/ai-news-station/",
   };
 
   return `<!doctype html>
@@ -371,7 +371,10 @@ function fdHomePage({ title, description }) {
       return String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
     }
 
-    const liveFeedBase = "https://yehloolau-afk.github.io/ai-news-station/daily/";
+    const liveFeedBase = "https://yehloolau-afk.github.io/ai-news-station/";
+    const defaultArchiveBase = new URL("daily/", liveFeedBase).href;
+    const dailyPageLimit = 8;
+    const minimumCategoryItems = 8;
     let liveFeedCache = null;
 
     function shortDate(value) {
@@ -397,18 +400,30 @@ function fdHomePage({ title, description }) {
       return parsed.href;
     }
 
-    function findLatestDaily(doc) {
-      const candidates = Array.from(doc.querySelectorAll("a[href]"))
+    function findArchiveHref(doc) {
+      const archiveLink = Array.from(doc.querySelectorAll("a[href]")).find((anchor) => {
+        const href = new URL(anchor.getAttribute("href"), liveFeedBase).href;
+        return href.includes("/daily/");
+      });
+      return archiveLink ? new URL(archiveLink.getAttribute("href"), liveFeedBase).href : defaultArchiveBase;
+    }
+
+    function findDailyCandidates(doc, archiveHref) {
+      const seen = new Set();
+      return Array.from(doc.querySelectorAll("a[href]"))
         .map((anchor) => {
           const text = stripHtml(anchor.textContent);
-          const href = new URL(anchor.getAttribute("href"), liveFeedBase).href;
+          const href = new URL(anchor.getAttribute("href"), archiveHref).href;
           const date = (text.match(/20\\d{2}[-.]\\d{2}[-.]\\d{2}/) || href.match(/20\\d{2}-\\d{2}-\\d{2}/) || [""])[0].replaceAll(".", "-");
           return { href, date };
         })
-        .filter((item) => item.date && item.href.includes("/daily/"))
-        .sort((a, b) => b.date.localeCompare(a.date));
-
-      return candidates[0] || { href: liveFeedBase, date: "" };
+        .filter((item) => {
+          if (!item.date || !item.href.includes("/daily/") || seen.has(item.href)) return false;
+          seen.add(item.href);
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, dailyPageLimit);
     }
 
     function parseDailyItems(doc, pageUrl, date) {
@@ -456,35 +471,60 @@ function fdHomePage({ title, description }) {
     function filterFeedItems(tab, items) {
       const textFor = (item) => [item.title, item.summary, item.type, item.bucket].join(" ");
       const patterns = {
-        video: /视频|影像|短片|剪辑|video|youtube|sora|veo|runway|pika|kling|muse|imagine/i,
-        design: /设计|产品|体验|创意|视觉|图像|界面|交互|ux|ui|design|image|krea/i,
+        video: /视频|影像|短片|剪辑|影视|动作模型|多模态视频|\b(?:video|youtube|sora|veo|runway|pika|kling|muse|imagine)\b/i,
+        design: /设计|视觉|图像|界面|交互|用户体验|品牌|美学|排版|原型|创意|动效|图标|\b(?:ux|ui|design|image|figma|krea|midjourney)\b/i,
       };
       if (!patterns[tab]) return items.slice(0, 30);
 
       const filtered = items.filter((item) => patterns[tab].test(textFor(item)));
-      return (filtered.length ? filtered : items).slice(0, 30);
+      if (filtered.length >= minimumCategoryItems) return filtered.slice(0, 30);
+
+      const filteredLinks = new Set(filtered.map((item) => item.href + "|" + item.title));
+      const supplements = items.filter((item) => !filteredLinks.has(item.href + "|" + item.title));
+      return filtered.concat(supplements).slice(0, minimumCategoryItems);
     }
 
     async function fetchLiveFeed(options = {}) {
       const token = cacheToken(options);
       if (liveFeedCache && liveFeedCache.token === token && !options.manual) return liveFeedCache;
 
-      const indexResponse = await fetch(withCacheToken(liveFeedBase, token), { cache: "no-store" });
-      if (!indexResponse.ok) throw new Error("Daily index HTTP " + indexResponse.status);
-      const indexDoc = new DOMParser().parseFromString(await indexResponse.text(), "text/html");
-      const latest = findLatestDaily(indexDoc);
+      const sourceResponse = await fetch(withCacheToken(liveFeedBase, token), { cache: "no-store" });
+      if (!sourceResponse.ok) throw new Error("Feed source HTTP " + sourceResponse.status);
+      const sourceDoc = new DOMParser().parseFromString(await sourceResponse.text(), "text/html");
+      const archiveHref = findArchiveHref(sourceDoc);
 
-      const pageResponse = await fetch(withCacheToken(latest.href, token), { cache: "no-store" });
-      if (!pageResponse.ok) throw new Error("Daily page HTTP " + pageResponse.status);
-      const pageDoc = new DOMParser().parseFromString(await pageResponse.text(), "text/html");
-      const items = parseDailyItems(pageDoc, latest.href, latest.date);
+      const archiveResponse = await fetch(withCacheToken(archiveHref, token), { cache: "no-store" });
+      if (!archiveResponse.ok) throw new Error("Daily index HTTP " + archiveResponse.status);
+      const archiveDoc = new DOMParser().parseFromString(await archiveResponse.text(), "text/html");
+      const candidates = findDailyCandidates(archiveDoc, archiveHref);
+      if (!candidates.length) throw new Error("Daily pages missing");
+
+      const dailyItems = await Promise.all(candidates.map(async (candidate) => {
+        try {
+          const pageResponse = await fetch(withCacheToken(candidate.href, token), { cache: "no-store" });
+          if (!pageResponse.ok) return [];
+          const pageDoc = new DOMParser().parseFromString(await pageResponse.text(), "text/html");
+          return parseDailyItems(pageDoc, candidate.href, candidate.date);
+        } catch (error) {
+          return [];
+        }
+      }));
+
+      const seenItems = new Set();
+      const items = dailyItems.flat().filter((item) => {
+        const key = item.href + "|" + item.title;
+        if (seenItems.has(key)) return false;
+        seenItems.add(key);
+        return true;
+      });
       if (!items.length) throw new Error("Daily items missing");
 
       liveFeedCache = {
         token,
-        date: latest.date,
-        label: longDate(latest.date),
-        href: latest.href,
+        date: candidates[0].date,
+        label: longDate(candidates[0].date),
+        href: liveFeedBase,
+        issueCount: candidates.length,
         items,
       };
       return liveFeedCache;
@@ -509,14 +549,14 @@ function fdHomePage({ title, description }) {
       try {
         const liveFeed = await fetchLiveFeed(options);
         feedData[tab] = filterFeedItems(tab, liveFeed.items);
-        feedDate.textContent = liveFeed.label ? "飞翔7号 · " + liveFeed.label : "飞翔7号 · Live";
-        if (feedSourceLink) feedSourceLink.href = liveFeed.href;
+        feedDate.textContent = liveFeed.label ? "飞翔7号 · " + liveFeed.label + " · 近" + liveFeed.issueCount + "期" : "飞翔7号 · Live";
+        if (feedSourceLink) feedSourceLink.href = feedSourceLinks[tab] || liveFeed.href;
         renderFeed(tab);
       } catch (error) {
         feedDate.textContent = "飞翔7号 · 暂无更新";
         Object.values(feedData).flat().forEach((item) => {
           item.time = "";
-          item.href = "https://yehloolau-afk.github.io/ai-news-station/daily/";
+          item.href = feedSourceLinks[tab] || liveFeedBase;
         });
         renderFeed(tab);
       } finally {
