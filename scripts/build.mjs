@@ -4,7 +4,7 @@ import path from "node:path";
 const root = process.cwd();
 const contentDir = path.join(root, "content");
 const publicDir = path.join(root, "public");
-const assetVersion = "20260728-feed-calibration-v1";
+const assetVersion = "20260728-product-art-v2";
 
 const esc = (value = "") =>
   String(value)
@@ -176,7 +176,7 @@ function fdHomePage({ title, description }) {
       keywords: ["秒", "创"],
       href: "http://miao.intra.xiaojukeji.com/",
       kicker: "MIAO CREATE / IMAGE SYSTEM",
-      ornament: "assets/reference-shopify/2.png",
+      ornament: `assets/reference-shopify/1.png?v=${assetVersion}`,
       tone: "color",
     },
     {
@@ -187,7 +187,7 @@ function fdHomePage({ title, description }) {
       keywords: ["影", "创"],
       href: "http://10.190.43.171:8090/clip-studio-prototype/index.html",
       kicker: "YING CREATE / MOTION SYSTEM",
-      ornament: "assets/reference-shopify/3.png",
+      ornament: `assets/reference-shopify/2.png?v=${assetVersion}`,
       tone: "mono",
     },
     {
@@ -198,7 +198,7 @@ function fdHomePage({ title, description }) {
       keywords: ["元", "创"],
       href: "http://10.190.33.81:5173/",
       kicker: "YUAN CREATE / PRODUCT EXPERIENCE",
-      ornament: "assets/reference-shopify/4.png",
+      ornament: `assets/reference-shopify/3.png?v=${assetVersion}`,
       tone: "signal",
     },
   ];
